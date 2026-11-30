@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بشرة | اختيارات العناية بالبشرة من أمازون السعودية</title>
+<meta name="description" content="أفضل منتجات العناية بالبشرة المختارة من أمازون السعودية: بشرة دهنية، جافة، تصبغات، وواقي شمس.">
+<meta name="theme-color" content="#2e2140">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:title" content="بشرة | اختيارات العناية بالبشرة من أمازون السعودية">
+<meta property="og:description" content="منتجات عناية بالبشرة مختارة بعناية مع روابط شراء مباشرة من أمازون السعودية.">
+<meta property="og:image" content="og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<dialog id="dlg" aria-label="تفاصيل المنتج"><button class="x" id="dx" aria-label="إغلاق">✕</button><div class="dg" id="dbody"></div></dialog>
+<dialog id="cdlg" aria-label="مقارنة المنتجات"><button class="x" id="cx" aria-label="إغلاق">✕</button><div id="cbody" style="padding:22px"></div></dialog>
+<div id="cbar" class="hide"><span>مقارنة: <b id="cn">0</b> منتج</span><button class="btn sm" id="cgo" disabled>قارن الآن</button><button class="btn ghost sm" id="cclr">مسح</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ============ الواجهة العامة ============ -->
+<div id="store">
+  <header class="hero"><div class="wrap">
+    <div class="top">
+      <div class="brand"><span id="bn">بشرة</span><small id="bt">اختيارات موثوقة للعناية بالبشرة</small></div>
+      <button id="theme" class="btn ghost sm" aria-label="تبديل الوضع الليلي">🌙</button>
+    </div>
+    <p id="intro">نجرّب ونقارن ونختار لك أفضل منتجات العناية بالبشرة المتوفرة في أمازون السعودية، مع روابط مباشرة للشراء وشحن أمازون المعتاد.</p>
+    <div class="search"><input id="q" type="search" placeholder="ابحث باسم المنتج أو الماركة…" aria-label="بحث"></div>
+    <div class="trust"><span>✓ منتجات أصلية من أمازون</span><span>✓ أسعار محدّثة عند الشراء</span><span>✓ دفع وشحن عبر أمازون</span></div>
+  </div></header>
+  <nav class="filters" aria-label="الأقسام"><div class="wrap" id="chips"></div></nav>
+  <main class="wrap">
+    <div class="bar"><span id="count"></span>
+      <select id="sort" aria-label="الترتيب"><option value="new">الأحدث</option><option value="top">الأعلى تقييماً</option><option value="hot">الأكثر طلباً</option></select></div>
+    <div class="grid" id="grid"><div class="card skel"></div><div class="card skel"></div><div class="card skel"></div><div class="card skel"></div><div class="card skel"></div><div class="card skel"></div></div></main>
+  <footer><div class="wrap">
+    <div class="soc" id="soc"></div>
+    <p>بصفتنا أحد شركاء برنامج Amazon Associates، نحصل على عمولة من المشتريات المؤهلة عند الشراء عبر الروابط في هذا الموقع، دون أي تكلفة إضافية عليك. الأسعار والتوفر قابلان للتغيير ويظهر السعر النهائي في أمازون.</p>
+    <p>هذا الموقع غير تابع لأمازون ولا تديره. جميع العلامات التجارية ملك لأصحابها. المحتوى للمعلومات العامة وليس بديلاً عن استشارة طبيب الجلدية.</p>
+  </div></footer>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, updateDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const db = getFirestore(initializeApp(firebaseConfig));
+const col = collection(db, "products");
+const CATS = { oily: "البشرة الدهنية", dry: "البشرة الجافة", glow: "التصبغات والنضارة", sun: "واقي الشمس" };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";
+function toast(msg, type = "") {
+  const t = document.createElement("div"); t.className = "t " + type; t.textContent = msg;
+  $("#toast").append(t); setTimeout(() => t.remove(), 3500);
+}
+let favs = new Set(); try { favs = new Set(JSON.parse(localStorage.getItem("favs") || "[]")); } catch {}
+const saveFavs = () => { try { localStorage.setItem("favs", JSON.stringify([...favs])); } catch {} };
+const dayKey = () => "k" + new Date().toISOString().slice(0, 10).replace(/-/g, "");
+const dealOn = p => p.featured && (!p.dealUntil || p.dealUntil > Date.now());
+function badge(p) {
+  if (!p.featured) return "";
+  if (!p.dealUntil) return '<span class="badge">الأكثر طلباً</span>';
+  const ms = p.dealUntil - Date.now(); if (ms <= 0) return "";
+  const h = Math.floor(ms / 36e5), d = Math.floor(h / 24);
+  return `<span class="badge hot">عرض ينتهي خلال ${d >= 1 ? d + " يوم" : h >= 1 ? h + " ساعة" : Math.max(1, Math.floor(ms / 6e4)) + " دقيقة"}</span>`;
+}
+setInterval(() => renderStore(), 60000);
+let cmp = [];
+let products = [], filter = "all", query = "", sort = "new", TAG = "";
+const aff = u => { try { const x = new URL(u);
+  if (TAG && /(^|\.)amazon\.sa$/i.test(x.hostname) && !x.searchParams.has("tag")) x.searchParams.set("tag", TAG);
+  return x.href; } catch { return "#"; } };
+
+onSnapshot(doc(db, "settings", "site"), s => {
+  const d = s.data() || {}; TAG = d.tag || "";
+  if (d.brand) { $("#bn").textContent = d.brand; document.title = d.brand + " | اختيارات العناية بالبشرة"; }
+  if (d.tagline) $("#bt").textContent = d.tagline;
+  if (d.intro) $("#intro").textContent = d.intro;
+  const S = [["instagram", "انستجرام"], ["tiktok", "تيك توك"], ["x", "إكس"], ["snapchat", "سناب شات"], ["facebook", "فيسبوك"]];
+  $("#soc").innerHTML = S.filter(([k]) => /^https:\/\//.test(d[k] || "")).map(([k, n]) => `<a href="${esc(d[k])}" target="_blank" rel="noopener">${n}</a>`).join("");
+  renderStore();
+}, () => {});
+$("#sort").onchange = e => { sort = e.target.value; renderStore(); };
+
+onSnapshot(col, snap => {
+  products = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  renderStore(); fromHash();
+}, () => { $("#grid").innerHTML = '<div class="empty">تعذّر تحميل المنتجات، حدّث الصفحة وحاول مرة أخرى.</div>'; });
+
+const FILTERS = [["all", "الكل"], ["oily", CATS.oily], ["dry", CATS.dry], ["glow", CATS.glow], ["sun", CATS.sun], ["deals", "عروض اليوم"], ["favs", "المفضلة ♥"]];
+$("#chips").innerHTML = FILTERS.map(([k, v]) => `<button class="chip" data-k="${k}" aria-pressed="${k === "all"}">${v}</button>`).join("");
+$("#chips").onclick = e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  filter = b.dataset.k;
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b));
+  renderStore();
+};
+$("#q").oninput = e => { query = e.target.value.trim().toLowerCase(); renderStore(); };
+
+function card(p) {
+  const price = p.price
+    ? `<div class="price">${esc(p.price)}${p.oldPrice ? `<s>${esc(p.oldPrice)}</s>` : ""}</div>`
+    : `<div class="price t">تحقق من السعر الحالي</div>`;
+  const r = Math.round(Number(p.rating) || 0);
+  return `<article class="card" data-id="${p.id}">
+    ${badge(p)}
+    <button class="ic share" data-id="${p.id}" aria-label="مشاركة المنتج">⤴</button>
+    <button class="ic fav ${favs.has(p.id) ? "on" : ""}" data-id="${p.id}" aria-label="المفضلة" aria-pressed="${favs.has(p.id)}">${favs.has(p.id) ? "♥" : "♡"}</button>
+    <img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">
+    <div class="cb">
+      <div class="brandn">${esc(p.brand)}</div>
+      <h3>${esc(p.name)}</h3>
+      <div class="stars" aria-label="التقييم ${esc(p.rating)} من 5">${"★".repeat(r)}${"☆".repeat(5 - r)}</div>
+      <div class="desc">${esc(p.desc)}</div>
+      ${price}
+      <a class="btn buy" data-id="${p.id}" href="${esc(aff(p.url))}" target="_blank" rel="sponsored noopener">اطلبه الآن من أمازون السعودية</a>
+      <button class="cmpb ${cmp.includes(p.id) ? "on" : ""}" data-id="${p.id}">${cmp.includes(p.id) ? "✓ تمت الإضافة للمقارنة" : "+ قارن"}</button>
+    </div></article>`;
+}
+function renderStore() {
+  const list = products.filter(p => p.visible !== false)
+    .filter(p => filter === "all" || (filter === "deals" ? dealOn(p) : filter === "favs" ? favs.has(p.id) : p.category === filter))
+    .filter(p => !query || (p.name + " " + p.brand).toLowerCase().includes(query));
+  if (sort === "new") list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  if (sort === "top") list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  if (sort === "hot") list.sort((a, b) => (b.clicks || 0) - (a.clicks || 0));
+  $("#count").textContent = list.length + " منتج";
+  $("#grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">لا توجد منتجات مطابقة. جرّب قسماً آخر أو كلمة بحث مختلفة.</div>`;
+}
+function cbar() { $("#cbar").classList.toggle("hide", !cmp.length); $("#cn").textContent = cmp.length; $("#cgo").disabled = cmp.length < 2; }
+function openC() {
+  const L = cmp.map(id => products.find(p => p.id === id)).filter(Boolean);
+  const row = (t, f) => `<tr><th>${t}</th>${L.map(p => `<td>${f(p)}</td>`).join("")}</tr>`;
+  $("#cbody").innerHTML = `<div class="tw"><table class="ct">`
+    + row("", p => `<img src="${esc(p.image)}" alt="${esc(p.name)}">`)
+    + row("الماركة", p => esc(p.brand)) + row("المنتج", p => `<b>${esc(p.name)}</b>`)
+    + row("القسم", p => CATS[p.category] || "")
+    + row("التقييم", p => `<span class="stars">${"★".repeat(Math.round(p.rating || 0))}</span> ${esc(p.rating)}`)
+    + row("السعر", p => esc(p.price) || "تحقق من السعر الحالي")
+    + row("الفوائد", p => esc(p.desc))
+    + row("", p => `<a class="btn buy sm" data-id="${p.id}" href="${esc(aff(p.url))}" target="_blank" rel="sponsored noopener">اطلبه الآن</a>`)
+    + `</table></div>`;
+  $("#cdlg").showModal();
+}
+$("#cdlg").onclick = e => { if (e.target.id === "cdlg") e.target.close(); };
+const setIcon = () => $("#theme").textContent = document.documentElement.dataset.theme === "dark" ? "☀️" : "🌙";
+setIcon();
+$("#theme").onclick = () => {
+  const d = document.documentElement, t = d.dataset.theme === "dark" ? "light" : "dark";
+  d.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} setIcon();
+};
+
+function openP(id) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  const r = Math.round(Number(p.rating) || 0);
+  const sim = products.filter(x => x.id !== p.id && x.visible !== false && x.category === p.category).slice(0, 3);
+  const rel = sim.length ? `<div class="rel"><h3>منتجات مشابهة</h3><div class="rels">${sim.map(x => `<button class="relb" data-id="${x.id}"><img src="${esc(x.image)}" alt="" loading="lazy">${esc(x.name)}</button>`).join("")}</div></div>` : "";
+  $("#dbody").innerHTML = `<img src="${esc(p.image)}" alt="${esc(p.name)}"><div>
+    <div class="brandn">${esc(p.brand)}</div><h2>${esc(p.name)}</h2>
+    <div class="stars">${"★".repeat(r)}${"☆".repeat(5 - r)} <small>${CATS[p.category] || ""}</small></div>
+    <p class="full">${esc(p.desc)}</p>
+    ${p.price ? `<div class="price">${esc(p.price)}${p.oldPrice ? `<s>${esc(p.oldPrice)}</s>` : ""}</div>` : `<div class="price t">تحقق من السعر الحالي</div>`}
+    <div class="btns"><a class="btn buy" data-id="${p.id}" href="${esc(aff(p.url))}" target="_blank" rel="sponsored noopener">اطلبه الآن من أمازون السعودية</a>
+    <button class="btn ghost share2" data-id="${p.id}">مشاركة</button></div></div>${rel}`;
+  $("#dlg").scrollTop = 0;
+  if (!$("#dlg").open) $("#dlg").showModal();
+  history.replaceState(null, "", "#p-" + id);
+}
+const fromHash = () => { const m = location.hash.match(/^#p-(.+)$/); if (m && !$("#dlg").open) openP(m[1]); };
+$("#dx").onclick = () => $("#dlg").close();
+$("#dlg").onclose = () => history.replaceState(null, "", location.pathname);
+$("#dlg").onclick = e => { if (e.target.id === "dlg") e.target.close(); };
+
+document.addEventListener("click", async e => {
+  const fv = e.target.closest(".fav");
+  if (fv) { const id = fv.dataset.id; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); renderStore(); return; }
+  const cb = e.target.closest(".cmpb");
+  if (cb) {
+    const id = cb.dataset.id;
+    if (cmp.includes(id)) cmp = cmp.filter(x => x !== id);
+    else if (cmp.length >= 3) return toast("الحد الأقصى 3 منتجات للمقارنة", "err");
+    else cmp.push(id);
+    renderStore(); cbar(); return;
+  }
+  if (e.target.closest("#cgo")) return openC();
+  if (e.target.closest("#cclr")) { cmp = []; renderStore(); cbar(); return; }
+  if (e.target.closest("#cx")) return $("#cdlg").close();
+  const rl = e.target.closest(".relb"); if (rl) { openP(rl.dataset.id); return; }
+  const op = e.target.closest(".card img, .card h3");
+  if (op) { openP(op.closest(".card").dataset.id); return; }
+  const sh = e.target.closest(".share, .share2");
+  if (sh) {
+    const p = products.find(x => x.id === sh.dataset.id); if (!p) return;
+    const data = { title: p.name, text: p.name + " - " + p.brand, url: aff(p.url) };
+    try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); toast("تم نسخ الرابط", "ok"); } } catch {}
+    return;
+  }
+  const a = e.target.closest(".buy"); if (!a) return;
+  updateDoc(doc(db, "products", a.dataset.id), { clicks: increment(1), ["d." + dayKey()]: increment(1) }).catch(() => {});
+});
+</script>
+</body>
+</html>
